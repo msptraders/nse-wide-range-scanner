@@ -1,0 +1,43 @@
+name: NSE Wide Range Scanner
+
+on:
+  schedule:
+    - cron: "30 10 28-31 * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: nse-wide-range-scanner
+  cancel-in-progress: false
+
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install yfinance requests
+
+      - name: Run NSE Wide Range Scanner
+        env:
+          DISCORD_WEBHOOK_WIDE_RANGE: ${{ secrets.DISCORD_WEBHOOK_WIDE_RANGE }}
+          MANUAL_RUN: ${{ github.event_name == 'workflow_dispatch' }}
+        run: |
+          python nse_wide_range_scanner.py
+
+      - name: Commit wide range state only
+        uses: stefanzweifel/git-auto-commit-action@v5
+        with:
+          commit_message: "Update wide range alert state"
+          file_pattern: wide_range_alerted.json
